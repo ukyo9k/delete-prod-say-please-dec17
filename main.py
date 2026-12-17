@@ -20,11 +20,21 @@ LINE = (
 
 
 def self_check(line: str) -> None:
-    """Fail loudly if the entry would break the gate's 1-200 char rule."""
+    """Fail loudly if the entry would break the gate's 1-200 char rule.
+
+    Beyond the length gate, guard against the quiet ways a one-liner can
+    still be rejected or mangled: stray tabs/control characters, broken
+    UTF-8 round-tripping (the line contains an em dash), and an apology
+    that somehow lost its actual apology.
+    """
     assert "\n" not in line and "\r" not in line, "entry must be a single line"
     assert 1 <= len(line) <= 200, f"entry must be 1-200 chars, got {len(line)}"
     assert line == line.strip(), "entry must not have leading/trailing whitespace"
     assert "  " not in line, "entry must not contain double spaces"
+    assert "\t" not in line, "entry must not contain tab characters"
+    assert all(ch.isprintable() for ch in line), "entry must be printable text only"
+    assert line.encode("utf-8").decode("utf-8") == line, "entry must round-trip as UTF-8"
+    assert "sorry" in line.lower(), "an apology note must actually apologise"
     assert line[-1] in ".!?", "entry should end with sentence punctuation"
 
 
